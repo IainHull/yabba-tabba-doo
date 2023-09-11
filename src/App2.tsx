@@ -16,34 +16,49 @@ import SearchAppBar from './SearchBar';
 export default function App2() {
     enum Mode { Add = "Add", Edit = "Edit" , View = "View" } 
 
+    const [search, setSearch] = React.useState<string>("");
     const [todos, setTodos] = React.useState<Todo[]>([]);
     const [mode, setMode] = React.useState<Mode>(Mode.Add);
     const [editTodo, setEditTodo] = React.useState<Todo>(createTodo({}));
 
-    const handleChangeChecked = (todo: Todo) => {
-        // index of the todo
-        const index = todos.indexOf(todo);
+    // Test:   '1 2 "333 4" 55 6    "77" 8 999'
+    // Result: ["1", "2", "4", "55", "6", "7", "8", "999"]
+    function tokenise(text: string): string[] {
+        const regexp = /"([^"]*)"|(\S+)/g;
+        const array = [...text.matchAll(regexp)];
+        return array.map((arr) => arr[1] || arr[2]);
+    }
 
-        // change todo completed status
-        todo.isCompleted = !todo.isCompleted;
+    const tokenisedSearch = React.useMemo<string[]>(() => {
+        const tokens = tokenise(search)
+        console.log("Search Tokens: " + tokens)
+        return tokens;
+    }, [search]);
 
-        // then we need to replace it with one in todos
-        todos.splice(index, 1, todo);
+    function isVisible(todo: Todo): boolean {
+        if (search === "") { 
+            return true;
+        } else {
+            return tokenisedSearch.some((token) => {
+                const upperToken = token.toUpperCase()
+                return todo.title.toUpperCase().includes(upperToken) || todo.description.toUpperCase().includes(upperToken);
+            });
+        }
+    }
 
+    const visibleTodos = React.useMemo<Todo[]>(() => {
+        return Array.from(todos).filter(isVisible)
+    }, [search, todos]);
+
+    function updateTodos(newTodos: Todo[]) {
         // update the state
-        setTodos([...todos]);
-    };
+        setTodos([...newTodos]);
+        chrome.storage.local.set({ tasks: todos }).then(() => console.log("tasks saved " + JSON.stringify(todos)));
+    }
 
     const handleDelete = (id: number) => {
-        // find index of todo from id
         const index = todos.findIndex((todo) => todo.id === id);
-
-        // remove todo
-        todos.splice(index, 1);
-
-        // update the state
-        setTodos([...todos]);
-        chrome.storage.local.set({ tasks: todos }).then(() => console.log("tasks saved " + JSON.stringify(todos)));
+        updateTodos(Array.from(todos).splice(index, 1))
     };
 
     const handleSelect= (id: number) => {
@@ -58,18 +73,17 @@ export default function App2() {
         console.log("handleAdd Old todos " + JSON.stringify(todos))
         // add todo to the state
         const newTodos = [todo, ...todos];
-        setTodos(newTodos);
         setMode(Mode.View);
-        chrome.storage.local.set({ tasks: newTodos }).then(() => console.log("tasks saved " + JSON.stringify(newTodos)));
+
+        updateTodos([todo, ...todos])
     };
 
     const handleUpdate = (todo: Todo) => {
         console.log("handleUpdate Old todos " + JSON.stringify(todos))
         // add todo to the state
-        const newTodos = Array.from(todos).map((t) => (t.id === todo.id) ? todo : t);
-        setTodos(newTodos);
         setMode(Mode.View);
-        chrome.storage.local.set({ tasks: newTodos }).then(() => console.log("tasks saved " + JSON.stringify(newTodos)));
+
+        updateTodos(Array.from(todos).map((t) => (t.id === todo.id) ? todo : t));
     };
 
     const queryOptions = { active: true, lastFocusedWindow: true };
@@ -112,10 +126,10 @@ export default function App2() {
 
     return (
         <div>
-            <SearchAppBar />
+            <SearchAppBar searchText={search} onSearchChange={setSearch} />
             <List sx={{ width: '100%', bgcolor: 'background.paper' }}>
                 { renderEdit() }
-                {todos.map((t) => {
+                {visibleTodos.map((t) => {
                     if (mode === Mode.Edit && editTodo.id === t.id) {
                         return (<EditTodo key={editTodo.id} todo={editTodo} action={handleUpdate} mode="Update" />);
                     } else {

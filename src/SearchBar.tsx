@@ -52,7 +52,12 @@ const StyledInputBase = styled(InputBase)(({ theme }) => ({
   },
 }));
 
-export default function SearchAppBar() {
+type SearchAppBarProps = {
+  searchText: string, 
+  onSearchChange: (text: string) => void
+}
+
+export default function SearchAppBar({searchText, onSearchChange}: SearchAppBarProps) {
   return (
     <Box sx={{ flexGrow: 1 }}>
       <AppBar position="static">
@@ -81,6 +86,8 @@ export default function SearchAppBar() {
             <StyledInputBase
               placeholder="Search…"
               inputProps={{ 'aria-label': 'search' }}
+              value={searchText}
+              onChange={(e) => onSearchChange(e.target.value)}
             />
           </Search>
         </Toolbar>

@@ -3,6 +3,7 @@ import { Todo, updateTodo } from "./Todo";
 import { Avatar, Button, ListItem, ListItemAvatar, ListItemButton, ListItemText, Stack, TextField } from "@mui/material";
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
+import HighlightOffIcon from '@mui/icons-material/HighlightOff';
 import TagEdit from "./TagEdit";
 
 type EditTodoProps = {
@@ -11,7 +12,7 @@ type EditTodoProps = {
   mode: 'Add' | 'Update'
 }
 
-export default function EditTodo({ todo, action, mode = 'Add' }: EditTodoProps) {
+export default function EditTodo({ todo, action, mode = 'Add'}: EditTodoProps) {
   console.log("New Todo " + JSON.stringify(todo));
   console.log("URL " + todo.url);
 
@@ -21,7 +22,6 @@ export default function EditTodo({ todo, action, mode = 'Add' }: EditTodoProps) 
   const [tags, setTags] = useState<string[]>(Array.from(todo.tags));
 
   console.log("URL " + url);
-
 
   const handleInput = (setter: React.Dispatch<React.SetStateAction<string>>) => (event: React.ChangeEvent<HTMLInputElement>) => {
     setter(event.target.value);
@@ -72,6 +72,7 @@ export default function EditTodo({ todo, action, mode = 'Add' }: EditTodoProps) 
               onChange={handleInput(setUrl)}
             />
             <TextField
+              autoFocus
               id="description"
               label="Description"
               value={description}
@@ -81,7 +82,10 @@ export default function EditTodo({ todo, action, mode = 'Add' }: EditTodoProps) 
               onChange={handleInput(setDescription)}
             />
             <TagEdit id="tags" label="Tags" value={tags} onChange={setTags} />
-            <Button variant="contained" endIcon={mode === 'Add' ? <AddCircleOutlineOutlinedIcon /> : <CheckCircleOutlinedIcon />} type="submit">{mode}</Button>
+            <Stack direction="row" spacing={1} alignSelf="flex-end">
+              <Button variant="contained" endIcon={mode === 'Add' ? <AddCircleOutlineOutlinedIcon /> : <CheckCircleOutlinedIcon />} type="submit">{mode}</Button>
+              <Button variant="contained" endIcon={<HighlightOffIcon/>} onClick={() => action(todo)}>Cancel</Button>
+            </Stack>
           </Stack>
         </form>
       } />
