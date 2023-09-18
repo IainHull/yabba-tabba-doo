@@ -1,4 +1,4 @@
-import * as React from 'react';
+import React, { ReactNode, useRef, useState } from "react";
 import { styled, alpha } from '@mui/material/styles';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
@@ -9,6 +9,7 @@ import InputBase from '@mui/material/InputBase';
 import MenuIcon from '@mui/icons-material/Menu';
 import SearchIcon from '@mui/icons-material/Search';
 import TagEdit from './TagEdit';
+import { Avatar, Menu, MenuItem } from "@mui/material";
 
 const Search = styled('div')(({ theme }) => ({
   position: 'relative',
@@ -55,14 +56,20 @@ const StyledInputBase = styled(InputBase)(({ theme }) => ({
 type SearchAppBarProps = {
   searchText: string, 
   onSearchChange: (text: string) => void
+  menuItems: ReactNode
 }
 
-export default function SearchAppBar({searchText, onSearchChange}: SearchAppBarProps) {
-  return (
+export default function SearchAppBar({searchText, onSearchChange, menuItems}: SearchAppBarProps) {
+  const menuAnchor = useRef<null | HTMLButtonElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  return (<>
     <Box sx={{ flexGrow: 1 }}>
       <AppBar position="static">
         <Toolbar>
           <IconButton
+            ref={menuAnchor}
+            onClick={() => setMenuOpen(true)}
             size="large"
             edge="start"
             color="inherit"
@@ -93,5 +100,41 @@ export default function SearchAppBar({searchText, onSearchChange}: SearchAppBarP
         </Toolbar>
       </AppBar>
     </Box>
+    <Menu
+    anchorEl={menuAnchor.current}
+    open={menuOpen}
+    onClose={() => setMenuOpen(false)}
+    onClick={() => {}}
+    PaperProps={{
+      elevation: 0,
+      sx: {
+        overflow: 'visible',
+        filter: 'drop-shadow(0px 2px 8px rgba(0,0,0,0.32))',
+        mt: 1.5,
+        '& .MuiAvatar-root': {
+          width: 32,
+          height: 32,
+          ml: -0.5,
+          mr: 1,
+        },
+        '&:before': {
+          content: '""',
+          display: 'block',
+          position: 'absolute',
+          top: 0,
+          right: 14,
+          width: 10,
+          height: 10,
+          bgcolor: 'background.paper',
+          transform: 'translateY(-50%) rotate(45deg)',
+          zIndex: 0,
+        },
+      },
+    }}
+    transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+    anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+  > { menuItems }
+  </Menu>
+  </>
   );
 }

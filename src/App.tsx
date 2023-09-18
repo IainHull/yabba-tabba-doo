@@ -72,9 +72,9 @@ function App() {
   }, []);
 
   return (
-      <div>
+      <div>{/* 
           <EditTodo todo={newTodo} action={handleAdd} mode="Add"/>
-
+*/}
           <ul>
               {todos.map((todo) => (
                   <li key={todo.id}>

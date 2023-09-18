@@ -1,24 +1,52 @@
-import React from "react";
+import React, { useState } from "react";
 import { Todo } from "./Todo";
-import { Avatar, IconButton, ListItem, ListItemAvatar, ListItemButton, ListItemText, Stack, TextField } from "@mui/material";
+import { Avatar, IconButton, ListItem, ListItemAvatar, ListItemButton, ListItemText, SpeedDial, SpeedDialAction, SpeedDialIcon, Stack, TextField, Tooltip } from "@mui/material";
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 
 type TodoListItemProps = {
   todo: Todo,
+  selected: boolean,
   onDelete: (id: number) => void
-  onClick: (id: number) => void
+  onSelect: (id: number) => void
+  onEdit: (id: number) => void
+  onComplete: (id: number) => void
 }
 
 export default function TodoListItem(props: TodoListItemProps) {
-  return <ListItem key={props.todo.id} secondaryAction={
-    <IconButton edge="end" aria-label="comments" onClick={() => props.onDelete(props.todo.id)}>
-      <DeleteOutlineIcon />
-    </IconButton>
+  const [showMenu, setShowMenu] = useState(false);
+
+  function displayMenu() {
+    if (showMenu) {
+      return (<Stack direction="row" spacing={1}>
+        <Tooltip title="Edit">
+          <IconButton edge="end" aria-label="edit" onClick={() => props.onEdit(props.todo.id)}>
+            < EditOutlinedIcon />
+          </IconButton>
+        </Tooltip>
+        <Tooltip title="Complete">
+          <IconButton edge="end" aria-label="complete" onClick={() => props.onComplete(props.todo.id)}>
+            <TaskAltOutlinedIcon />
+          </IconButton>
+        </Tooltip>
+        <Tooltip title="Delete">
+          <IconButton edge="end" aria-label="delete" onClick={() => props.onDelete(props.todo.id)}>
+            <DeleteOutlineIcon />
+          </IconButton>
+        </Tooltip>
+      </Stack>);
+    } else {
+      return (<></>);
+    }
   }
+
+  return <ListItem key={props.todo.id} onMouseEnter={() => setShowMenu(true)} onMouseLeave={() => setShowMenu(false)}
+    secondaryAction={displayMenu()}
     disablePadding
-    onClick={() => props.onClick(props.todo.id)}
+    onClick={() => props.onSelect(props.todo.id)}
   >
-    <ListItemButton>
+    <ListItemButton selected={props.selected}>
       <ListItemAvatar>
         <Avatar
           alt={props.todo.title}

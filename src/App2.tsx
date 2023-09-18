@@ -8,10 +8,14 @@ import Avatar from '@mui/material/Avatar';
 import IconButton from '@mui/material/IconButton';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
-import { Todo, createTodo, listOfTodo } from './Todo';
+import { Todo, createTodo, listOfTodo, updateTodo } from './Todo';
 import EditTodo from './EditTodo';
 import TodoListItem from './TodoListItem';
 import SearchAppBar from './SearchBar';
+import { useHotkeys } from 'react-hotkeys-hook';
+import { ListItemIcon, MenuItem, SpeedDial, SpeedDialAction, SpeedDialIcon } from '@mui/material';
+import { FileDownload, FileUpload } from '@mui/icons-material';
+import { HotkeyCallback, HotkeysEvent } from 'react-hotkeys-hook/dist/types';
 
 export default function App2() {
     enum Mode { Add = "Add", Edit = "Edit" , View = "View" } 
@@ -19,7 +23,8 @@ export default function App2() {
     const [search, setSearch] = React.useState<string>("");
     const [todos, setTodos] = React.useState<Todo[]>([]);
     const [mode, setMode] = React.useState<Mode>(Mode.Add);
-    const [editTodo, setEditTodo] = React.useState<Todo>(createTodo({}));
+    const [index, setIndex] = React.useState<number>(-1)
+    const [tab, setTab] = React.useState<chrome.tabs.Tab | null>(null);
 
     // Test:   '1 2 "333 4" 55 6    "77" 8 999'
     // Result: ["1", "2", "4", "55", "6", "7", "8", "999"]
@@ -50,6 +55,17 @@ export default function App2() {
         return Array.from(todos).filter(isVisible)
     }, [search, todos]);
 
+
+    const editTodo = React.useMemo<Todo>(() => {
+        if (index >=0 && index < visibleTodos.length) {
+            return todos[index];
+        } else if (tab !== null) {
+            return createTodo({ url: tab.url, title: tab.title, favIconUrl: tab.favIconUrl });
+        } else {
+            return createTodo({});
+        }
+    }, [index, visibleTodos, todos, tab]);
+
     function updateTodos(newTodos: Todo[]) {
         // update the state
         setTodos([...newTodos]);
@@ -58,14 +74,26 @@ export default function App2() {
 
     const handleDelete = (id: number) => {
         const index = todos.findIndex((todo) => todo.id === id);
-        updateTodos(Array.from(todos).splice(index, 1))
+        const newTodo = Array.from(todos);
+        newTodo.splice(index, 1);
+        updateTodos(newTodo);
     };
 
     const handleSelect= (id: number) => {
-        const selectedTodo = todos.find((todo) => todo.id === id);
-        if (selectedTodo) {
+        const newIndex = todos.findIndex((todo) => todo.id === id);
+        if (newIndex >= 0) {
             setMode(Mode.Edit);
-            setEditTodo(selectedTodo);
+            setIndex(newIndex);
+        }
+    };
+
+    const handleComplete= (id: number) => {
+        const newIndex = todos.findIndex((todo) => todo.id === id);
+        if (newIndex >= 0) {
+            const newTodo = updateTodo(todos[newIndex], { isCompleted: true })
+            setMode(Mode.View);
+            setIndex(newIndex);
+            updateTodos(Array.from(todos).map((t) => (t.id === id) ? newTodo : t));
         }
     };
 
@@ -74,17 +102,72 @@ export default function App2() {
         // add todo to the state
         const newTodos = [todo, ...todos];
         setMode(Mode.View);
-
-        updateTodos([todo, ...todos])
+        setIndex(0);
+        updateTodos([todo, ...todos]);
     };
 
     const handleUpdate = (todo: Todo) => {
         console.log("handleUpdate Old todos " + JSON.stringify(todos))
         // add todo to the state
         setMode(Mode.View);
-
+        const newIndex = todos.findIndex((t) => t.id === todo.id);
+        setIndex(newIndex);
         updateTodos(Array.from(todos).map((t) => (t.id === todo.id) ? todo : t));
     };
+
+    const handleCancel = () => {
+        console.log("handleCancel " + JSON.stringify(editTodo));
+
+        setMode(Mode.View);
+    };
+
+    function moveSelected(delta: number) {
+        console.log("moveSeleted " + index + " " + visibleTodos.length + " " + delta)
+        if (index >= 0 && index < visibleTodos.length) {
+            const newIndex = index + delta
+            if (newIndex >= 0 && newIndex < visibleTodos.length) {
+                setIndex(newIndex);
+            }
+        } else if (mode === Mode.View) {
+            setIndex(0);
+        }
+    };
+
+    const downloadData = () => {
+        // file object
+        const file = new Blob([JSON.stringify({data: todos}, null, 2)], {type: 'text/plain'});
+        // anchor link
+        const element = document.createElement("a");
+        element.href = URL.createObjectURL(file);
+        element.download = "wabba-tabba-doo-" + Date.now() + ".json";
+        // simulate link click
+        document.body.appendChild(element);
+        // Required for this to work in FireFox
+        element.click();
+    }
+
+    const handleKeyboardEdit = (keyboardEvent: KeyboardEvent, hotkeysEvent: HotkeysEvent) => {
+        keyboardEvent.preventDefault();
+        keyboardEvent.stopPropagation();
+
+        if (mode === Mode.View && index >= 0 && index <= visibleTodos.length) {
+            setMode(Mode.Edit);
+        }
+    }
+
+    const handleKeyboardDelete = (keyboardEvent: KeyboardEvent, hotkeysEvent: HotkeysEvent) => {
+        keyboardEvent.preventDefault();
+        keyboardEvent.stopPropagation();
+
+        if (editTodo) {
+            handleDelete(editTodo.id);
+        }
+    }
+
+    useHotkeys('down', () => moveSelected(1));
+    useHotkeys('up', () => moveSelected(-1));
+    useHotkeys('e', handleKeyboardEdit);
+    useHotkeys('delete', handleKeyboardDelete);
 
     const queryOptions = { active: true, lastFocusedWindow: true };
     // `tab` will either be a `tabs.Tab` instance or `undefined`.
@@ -99,18 +182,18 @@ export default function App2() {
             }
 
             const [tab] = await chrome.tabs.query(queryOptions);
+            setTab(tab ? tab : null);
             if (tab) {
                 console.log("Looking up tab " + tab.url + " in " + newTodos.map((t) => t.url).join(', '))
-                const existingTodo = newTodos.find((t) => t.url === tab.url)
-                if (existingTodo) {
-                    setEditTodo(existingTodo);
+                const newIndex = newTodos.findIndex((t) => t.url === tab.url)
+                if (newIndex >= 0) {
+                    setIndex(newIndex);
                     setMode(Mode.Edit);
                 } else {
-                    setEditTodo(createTodo({ url: tab.url, title: tab.title, favIconUrl: tab.favIconUrl }))
+                    setIndex(-1);
                     setMode(Mode.Add);
                 }
             }
-            console.log("Current Todo " + JSON.stringify(editTodo));
         }
 
         retrieveState().catch(console.error);
@@ -118,22 +201,27 @@ export default function App2() {
 
     function renderEdit() {
         if (mode === Mode.Add) {
-            return <EditTodo key={editTodo.id} todo={editTodo} action={handleAdd} mode="Add"/>;
+            return <EditTodo key={editTodo.id} todo={editTodo} onSave={handleAdd} onCancel={handleCancel} mode="Add"/>;
         } else {
             return null;
         }
     }
 
+    const menuItems = <>
+        <MenuItem onClick={downloadData}><ListItemIcon><FileDownload fontSize="small" /></ListItemIcon>Export data</MenuItem>
+        <MenuItem onClick={() => alert("Not implemented yet!!")}><ListItemIcon><FileUpload fontSize="small" /></ListItemIcon>Import data</MenuItem>
+    </>;
+
     return (
         <div>
-            <SearchAppBar searchText={search} onSearchChange={setSearch} />
+            <SearchAppBar searchText={search} onSearchChange={setSearch} menuItems={menuItems} />
             <List sx={{ width: '100%', bgcolor: 'background.paper' }}>
                 { renderEdit() }
                 {visibleTodos.map((t) => {
                     if (mode === Mode.Edit && editTodo.id === t.id) {
-                        return (<EditTodo key={editTodo.id} todo={editTodo} action={handleUpdate} mode="Update" />);
+                        return (<EditTodo key={editTodo.id} todo={editTodo} onSave={handleUpdate} onCancel={handleCancel} mode="Update" />);
                     } else {
-                        return (<TodoListItem todo={t} onDelete={handleDelete} onClick={handleSelect} />);
+                        return (<TodoListItem todo={t} onDelete={handleDelete} onSelect={handleSelect} onEdit={handleSelect} onComplete={handleComplete} selected={editTodo.id === t.id}/>);
                     }
                 })}
             </List>

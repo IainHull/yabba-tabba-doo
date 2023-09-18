@@ -9,13 +9,13 @@ import TagEdit from "./TagEdit";
 
 type EditTodoProps = {
   todo: Todo,
-  action: (todo: Todo) => void,
+  onSave: (todo: Todo) => void,
+  onCancel: (todo: Todo) => void,
   mode: 'Add' | 'Update'
 }
 
-export default function EditTodo({ todo, action, mode = 'Add'}: EditTodoProps) {
+export default function EditTodo({ todo, onSave, onCancel, mode = 'Add'}: EditTodoProps) {
   console.log("New Todo " + JSON.stringify(todo));
-  console.log("URL " + todo.url);
 
   const [url, setUrl] = useState<string>(todo.url);
   const [title, setTitle] = useState<string>(todo.title);
@@ -35,7 +35,7 @@ export default function EditTodo({ todo, action, mode = 'Add'}: EditTodoProps) {
     event.preventDefault();
     event.stopPropagation();
 
-    action(todo)
+    onCancel(todo)
   }
 
   const handleFormSubmit = (event: MinimumEvent) => {
@@ -50,7 +50,7 @@ export default function EditTodo({ todo, action, mode = 'Add'}: EditTodoProps) {
 
     const newTodo: Todo = updateTodo(todo, { url: url, title: title, description: description, tags: tags });
     console.log("Saving " + JSON.stringify(newTodo))
-    action(newTodo);
+    onSave(newTodo);
   };
 
   const scopeRef = useRef<HTMLFormElement>(null);
@@ -69,6 +69,8 @@ export default function EditTodo({ todo, action, mode = 'Add'}: EditTodoProps) {
   useEffect(function() {
     keyRefs.forEach((ref) => ref.current = scopeRef.current);
   }, [scopeRef.current]);
+
+
 
   return <ListItem key={todo.id} disablePadding>
     <ListItemButton>
