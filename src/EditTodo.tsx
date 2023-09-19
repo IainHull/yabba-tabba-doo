@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Todo, updateTodo } from "./Todo";
+import { Todo } from "./Todo";
 import { Avatar, Button, ListItem, ListItemAvatar, ListItemButton, ListItemText, Stack, TextField } from "@mui/material";
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
@@ -48,7 +48,7 @@ export default function EditTodo({ todo, onSave, onCancel, mode = 'Add'}: EditTo
       return;
     }
 
-    const newTodo: Todo = updateTodo(todo, { url: url, title: title, description: description, tags: tags });
+    const newTodo: Todo = Todo.update(todo, { url: url, title: title, description: description, tags: tags });
     console.log("Saving " + JSON.stringify(newTodo))
     onSave(newTodo);
   };
