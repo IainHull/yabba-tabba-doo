@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Box, Chip, FormControl, Input, InputAdornment, InputLabel } from "@mui/material";
+import { Chip, FormControl, Input, InputAdornment, InputLabel } from "@mui/material";
 
 type TagEditProps = {
   id: string,

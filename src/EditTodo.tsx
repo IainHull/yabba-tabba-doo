@@ -68,7 +68,7 @@ export default function EditTodo({ todo, onSave, onCancel, mode = 'Add'}: EditTo
 
   useEffect(function() {
     keyRefs.forEach((ref) => ref.current = scopeRef.current);
-  }, [scopeRef.current]);
+  }, [scopeRef]);
 
 
 

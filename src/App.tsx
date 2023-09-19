@@ -5,7 +5,7 @@ import EditTodo from './EditTodo';
 import TodoListItem from './TodoListItem';
 import SearchAppBar from './SearchBar';
 import { useHotkeys } from 'react-hotkeys-hook';
-import { Divider, ListItemIcon, MenuItem, SpeedDial, SpeedDialAction, SpeedDialIcon } from '@mui/material';
+import { Divider, ListItemIcon, MenuItem } from '@mui/material';
 import { FileDownload, FileUpload } from '@mui/icons-material';
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import { HotkeysEvent } from 'react-hotkeys-hook/dist/types';
@@ -136,7 +136,7 @@ export default function App() {
         const newTodos = [todo, ...todos];
         setMode(Mode.View);
         setIndex(0);
-        saveTodos([todo, ...todos]);
+        saveTodos(newTodos);
     };
 
     const handleUpdate = (todo: Todo) => {
