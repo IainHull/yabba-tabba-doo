@@ -174,6 +174,25 @@ export default function App2() {
         }
     };
 
+    function reorderSelected(delta: number) {
+        if (index >= 0 && index < visibleTodos.length) {
+            const newIndex = index + delta
+            if (newIndex >= 0 && newIndex < visibleTodos.length) {
+                const t1 = visibleTodos[index];
+                const t2 = visibleTodos[newIndex];
+
+                saveTodos(
+                    Array.from(todos).map((t) => {
+                        if (t.id === t1.id) return t2;
+                        else if (t.id === t2.id) return t1;
+                        else return t;
+                    })
+                );
+                setIndex(newIndex);
+            }
+        }
+    };
+
     const toggleSelectedTag = (tag: string) => {
         const newSelectedTags = new Set(selectedTags.keys());
         if (newSelectedTags.has(tag)) {
@@ -218,6 +237,8 @@ export default function App2() {
 
     useHotkeys('down', () => moveSelected(1));
     useHotkeys('up', () => moveSelected(-1));
+    useHotkeys('shift+down', () => reorderSelected(1));
+    useHotkeys('shift+up', () => reorderSelected(-1));
     useHotkeys('e', handleKeyboardEdit);
     useHotkeys('delete', handleKeyboardDelete);
 
