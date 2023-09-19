@@ -22,6 +22,7 @@ export default function App2() {
     enum Mode { Add = "Add", Edit = "Edit" , View = "View" } 
 
     const [search, setSearch] = React.useState<string>("");
+    const [selectedTags, setSelectedTags] = React.useState<Set<string>>(new Set())
     const [todos, setTodos] = React.useState<Todo[]>([]);
     const [mode, setMode] = React.useState<Mode>(Mode.Add);
     const [index, setIndex] = React.useState<number>(-1)
@@ -60,7 +61,7 @@ export default function App2() {
         return arr;
     }, [todos]);
 
-    function isVisible(todo: Todo): boolean {
+    function isVisibleSearch(todo: Todo): boolean {
         if (search === "") { 
             return true;
         } else {
@@ -71,9 +72,22 @@ export default function App2() {
         }
     }
 
+    function isVisibleTags(todo: Todo): boolean {
+        if (selectedTags.size === 0) { 
+            return true;
+        } else {
+            return Array.of(...selectedTags.keys()).some((tag) => {
+                return todo.tags.includes(tag);
+            });
+        }
+    }
+    function isVisible(todo: Todo): boolean {
+        return isVisibleSearch(todo) && isVisibleTags(todo);
+    }
+
     const visibleTodos = React.useMemo<Todo[]>(() => {
         return Array.from(todos).filter(isVisible)
-    }, [search, todos]);
+    }, [search, selectedTags, todos]);
 
 
     const editTodo = React.useMemo<Todo>(() => {
@@ -86,17 +100,24 @@ export default function App2() {
         }
     }, [index, visibleTodos, todos, tab]);
 
-    function updateTodos(newTodos: Todo[]) {
+    function saveTodos(newTodos: Todo[]) {
         // update the state
         setTodos([...newTodos]);
-        chrome.storage.local.set({ tasks: todos }).then(() => console.log("tasks saved " + JSON.stringify(todos)));
+        chrome.storage.local.set({ tasks: newTodos }).then(() => console.log("tasks saved " + JSON.stringify(todos)));
+    }
+
+    function saveSelectedTags(newSelectedTags: Set<string>) {
+        // update the state
+        setSelectedTags(newSelectedTags);
+        const arr = Array.of(...newSelectedTags.keys())
+        chrome.storage.local.set({ selectedTags: arr }).then(() => console.log("se saved " + JSON.stringify(arr)));
     }
 
     const handleDelete = (id: number) => {
         const index = todos.findIndex((todo) => todo.id === id);
         const newTodo = Array.from(todos);
         newTodo.splice(index, 1);
-        updateTodos(newTodo);
+        saveTodos(newTodo);
     };
 
     const handleSelect= (id: number) => {
@@ -113,7 +134,7 @@ export default function App2() {
             const newTodo = updateTodo(todos[newIndex], { isCompleted: true })
             setMode(Mode.View);
             setIndex(newIndex);
-            updateTodos(Array.from(todos).map((t) => (t.id === id) ? newTodo : t));
+            saveTodos(Array.from(todos).map((t) => (t.id === id) ? newTodo : t));
         }
     };
 
@@ -123,7 +144,7 @@ export default function App2() {
         const newTodos = [todo, ...todos];
         setMode(Mode.View);
         setIndex(0);
-        updateTodos([todo, ...todos]);
+        saveTodos([todo, ...todos]);
     };
 
     const handleUpdate = (todo: Todo) => {
@@ -132,7 +153,7 @@ export default function App2() {
         setMode(Mode.View);
         const newIndex = todos.findIndex((t) => t.id === todo.id);
         setIndex(newIndex);
-        updateTodos(Array.from(todos).map((t) => (t.id === todo.id) ? todo : t));
+        saveTodos(Array.from(todos).map((t) => (t.id === todo.id) ? todo : t));
     };
 
     const handleCancel = () => {
@@ -152,6 +173,17 @@ export default function App2() {
             setIndex(0);
         }
     };
+
+    const toggleSelectedTag = (tag: string) => {
+        const newSelectedTags = new Set(selectedTags.keys());
+        if (newSelectedTags.has(tag)) {
+            newSelectedTags.delete(tag);
+        } else {
+            newSelectedTags.add(tag);
+        }
+
+        saveSelectedTags(newSelectedTags);
+    }
 
     const downloadData = () => {
         // file object
@@ -194,11 +226,16 @@ export default function App2() {
 
     React.useEffect(() => {
         const retrieveState = async () => {
-            const data = await chrome.storage.local.get(["tasks"]);
+            const data = await chrome.storage.local.get(["tasks", "selectedTags"]);
             console.log("Restoring " + JSON.stringify(data));
+            
             const newTodos = listOfTodo(data.tasks);
             if (newTodos) {
                 setTodos(newTodos);
+            }
+
+            if (data.selectedTags && Array.isArray(data.selectedTags)) {
+                setSelectedTags(new Set(data.selectedTags));
             }
 
             const [tab] = await chrome.tabs.query(queryOptions);
@@ -230,7 +267,7 @@ export default function App2() {
     const menuItems = <>
         { 
           tags.map(([tag, count]) => {
-            return <MenuItem><ListItemIcon><LocalOfferOutlinedIcon fontSize="small" /></ListItemIcon>{tag} ({count})</MenuItem>            
+            return <MenuItem selected={selectedTags.has(tag)} onClick={() => toggleSelectedTag(tag)}><ListItemIcon><LocalOfferOutlinedIcon fontSize="small" /></ListItemIcon>{tag} ({count})</MenuItem>            
           })
         }
         <Divider />
