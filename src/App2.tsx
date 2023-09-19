@@ -13,8 +13,9 @@ import EditTodo from './EditTodo';
 import TodoListItem from './TodoListItem';
 import SearchAppBar from './SearchBar';
 import { useHotkeys } from 'react-hotkeys-hook';
-import { ListItemIcon, MenuItem, SpeedDial, SpeedDialAction, SpeedDialIcon } from '@mui/material';
+import { Divider, ListItemIcon, MenuItem, SpeedDial, SpeedDialAction, SpeedDialIcon } from '@mui/material';
 import { FileDownload, FileUpload } from '@mui/icons-material';
+import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import { HotkeyCallback, HotkeysEvent } from 'react-hotkeys-hook/dist/types';
 
 export default function App2() {
@@ -39,6 +40,25 @@ export default function App2() {
         console.log("Search Tokens: " + tokens)
         return tokens;
     }, [search]);
+
+    const tags = React.useMemo<[string, number][]>(() => {
+        const map = new Map<string, number>();
+        todos.forEach((todo) => {
+            todo.tags.forEach((tag) => {
+                const value = map.get(tag)
+                if (value) map.set(tag, value + 1);
+                else map.set(tag, 1);
+            });
+        });
+
+        const arr = Array.of<[string, number]>(...map.entries());
+        arr.sort(([tag1, _count1], [tag2, _count2]) => {
+            return tag1.localeCompare(tag2)
+        });
+        console.log("Tags " + JSON.stringify(arr));
+
+        return arr;
+    }, [todos]);
 
     function isVisible(todo: Todo): boolean {
         if (search === "") { 
@@ -208,6 +228,12 @@ export default function App2() {
     }
 
     const menuItems = <>
+        { 
+          tags.map(([tag, count]) => {
+            return <MenuItem><ListItemIcon><LocalOfferOutlinedIcon fontSize="small" /></ListItemIcon>{tag} ({count})</MenuItem>            
+          })
+        }
+        <Divider />
         <MenuItem onClick={downloadData}><ListItemIcon><FileDownload fontSize="small" /></ListItemIcon>Export data</MenuItem>
         <MenuItem onClick={() => alert("Not implemented yet!!")}><ListItemIcon><FileUpload fontSize="small" /></ListItemIcon>Import data</MenuItem>
     </>;
