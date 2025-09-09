@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Todo } from "./Todo";
-import { Avatar, IconButton, ListItem, ListItemAvatar, ListItemButton, ListItemText, Stack, Tooltip } from "@mui/material";
+import { Avatar, Chip, IconButton, ListItem, ListItemAvatar, ListItemButton, ListItemText, Stack, Tooltip } from "@mui/material";
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
@@ -55,7 +55,14 @@ export default function TodoListItem(props: TodoListItemProps) {
       </ListItemAvatar>
       <ListItemText primary={
         <a href={props.todo.url} target='_blank' rel="noreferrer">{props.todo.title}</a>
-      } secondary={props.todo.description} />
+      } secondary={
+        <span>
+          { props.todo.description ? <span style={{marginRight: '1em'}}>{props.todo.description}</span> : <span/> }
+          { props.todo.tags.map((t) => {
+            return <Chip label={t} size="small" />
+          })}
+        </span>
+      } />
     </ListItemButton>
   </ListItem>;
 }

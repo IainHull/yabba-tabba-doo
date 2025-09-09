@@ -107,9 +107,10 @@ export default function App() {
 
     const handleDelete = (id: number) => {
         const index = todos.findIndex((todo) => todo.id === id);
-        const newTodo = Array.from(todos);
-        newTodo.splice(index, 1);
-        saveTodos(newTodo);
+        const newTodos = Array.from(todos);
+        newTodos.splice(index, 1);
+        saveTodos(newTodos);
+        setMode(Mode.View);
     };
 
     const handleSelect= (id: number) => {
